@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programmeren met Hedy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vriendelijk en helder, voor 13-jarigen én als docentenhandleiding
+   IDEA: een metrolijn met 16 stations; elk level is een halte op je route
+   PICTURE: de routekaart met de 16 haltes, in drie zones (basis, gevorderd, expert)
+   COLOUR and TYPE: diepgroen veld, lime-wit, koraal als accent; Inter Tight + Inter, JetBrains Mono voor code
+   LAYOUT: vaste balk bovenin, per pagina één kolom tot 1100px, haltes en kaarten in rasters die meegroeien */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a17);--ink:light-dark(#10201d,#e8f1ee);--soft:light-dark(#5a6b67,#9fb3ad);--line:light-dark(#dfe7e4,#21362f);--card:light-dark(#f4f8f6,#11241f);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--codebg:light-dark(#0f2a25,#06120f);--kw:#9fe870;--str:#ffd08a;--num:#ff9d8c;--com:#7f9c94}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+a{color:inherit}code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}code{overflow-wrap:anywhere;font-size:.92em;background:var(--card);padding:1px 5px;border-radius:5px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.solid{background:var(--coral);border-color:var(--coral);color:#1b0b07}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px max(5vw,16px)}
+.top b{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:18px;margin-right:auto;white-space:nowrap}
+.top nav{display:flex;flex-wrap:wrap;gap:4px}
+.top nav a{text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600;font-size:15px}
+.top nav a.on,.top nav a:hover{background:rgba(255,255,255,.14)}
+</style>
+<header class="top">
+  <b>Programmeren met Hedy</b>
+  <nav id="nav">
+    <a href="#start">Start</a><a href="#route">Routekaart</a><a href="#level-1">Levels</a><a href="#eindproject">Eindproject</a>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<style>
+.hero{background:var(--green);color:#fff}
+.hero p.lead{font-size:18px;max-width:62ch;color:var(--lime)}
+.map{position:relative;height:var(--h,300px);margin-top:18px}
+.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.map a{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 17px "Inter Tight",Inter,system-ui,sans-serif;text-decoration:none;border:4px solid var(--green);box-shadow:0 0 0 3px var(--zc)}
+.map a span{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:104px;text-align:center;font:500 12.5px/1.2 Inter;color:#d7ebe4}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:#d7ebe4;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin-bottom:.3em}.card p{margin:.3em 0}
+.muted{color:var(--soft)}
+.stars{font-weight:700;white-space:nowrap}
+.k1{color:#0b7a5c}.k2{color:#3a6fd8}.k3{color:#d6452f}
+:root[data-theme=dark] .k1{color:#7fe0b4}:root[data-theme=dark] .k2{color:#9db8ff}:root[data-theme=dark] .k3{color:#ff9d8c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .k1{color:#7fe0b4}:root:not([data-theme=light]) .k2{color:#9db8ff}:root:not([data-theme=light]) .k3{color:#ff9d8c}}
+</style>
+
+<style>
+.lvhead{background:var(--green);color:#fff}
+.lvhead .num{font:700 clamp(64px,10vw,110px)/.9 "Inter Tight",Inter,system-ui,sans-serif;color:var(--lime)}
+.lvhead .row{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end}
+.chip{display:inline-block;background:rgba(230,245,200,.16);color:var(--lime);border-radius:999px;padding:4px 12px;margin:3px 4px 0 0;font:600 14px "JetBrains Mono",ui-monospace,monospace}
+.pager{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.pager a{min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:8px;text-decoration:none;font-weight:700;background:rgba(255,255,255,.1)}
+.pager a.on{background:var(--lime);color:var(--green)}
+.sec{max-width:860px;margin:0 auto 34px}
+.code{position:relative;background:var(--codebg);color:#eef6f3;border-radius:12px;padding:16px 18px;margin:10px 0;font-size:15.5px;line-height:1.6;white-space:pre}
+.code .kw{color:var(--kw);font-weight:600}.code .st{color:var(--str)}.code .nu{color:var(--num)}.code .cm{color:var(--com)}
+.copy{position:absolute;top:8px;right:8px;min-height:36px;padding:4px 10px;font-size:13px;border-width:1px;color:#cfe3dc;background:#0b1f1b}
+.live{border:2px solid var(--green);border-radius:16px;overflow:hidden}
+:root[data-theme=dark] .live{border-color:#2e6b5f}
+.live .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--green);color:#fff;padding:10px 14px}
+.live .bar b{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:17px}
+.live .body{padding:16px 18px}
+.live .say{font-size:17px}.live .q{background:var(--lime);color:#10201d;border-radius:10px;padding:10px 14px;margin-top:10px}
+.live .q b{margin-right:6px}
+.err{display:inline-block;background:var(--coral);color:#1b0b07;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700;margin-bottom:6px}
+.live.big .code{font-size:24px}.live.big .say{font-size:22px}.live.big .q{font-size:20px}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3)}.dots i.on{background:var(--lime)}
+.warn li{margin:6px 0}
+.adv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.adv ul{margin:6px 0 0;padding-left:20px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+
+<style>
+.les{border-left:6px solid var(--green);padding-left:16px;margin:0 0 26px}
+:root[data-theme=dark] .les{border-color:#2e6b5f}
+.les h3 a{text-decoration:none;border-bottom:2px solid var(--coral)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--green);flex:none}
+.lvbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+.lvbox h4{margin:0 0 4px;font:700 16px "Inter Tight",Inter,system-ui,sans-serif}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--coral)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-family:"Inter Tight",Inter,system-ui,sans-serif}
+td.t{white-space:nowrap;font-variant-numeric:tabular-nums;width:6.5em}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}.stack td:empty{display:none}}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+@media print{.top,.pager,.ctrl,footer,.copy{display:none!important}.band{padding:12px}.lvbox{break-inside:avoid}}
+</style>
+
+<footer class="band"><div class="wrap">HFlike Programmeren · gemaakt voor Hedy (hedy.org), de gratis programmeertaal van Felienne Hermans en het Hedy-team. Deze site is geen onderdeel van Hedy. · <a href="#docent">Voor de docent</a></div></footer>
+
+<script>
+{
+const DATA = {"levels": [{"n": 1, "titel": "Praten met de computer", "fase": "Basis", "nieuw": ["print", "ask", "answer", "forward", "turn", "play"], "uitleg": ["Met <code>print<\/code> laat je tekst op het scherm verschijnen. Met <code>ask<\/code> stel je een vraag, en met <code>answer<\/code> gebruik je wat de speler heeft ingetypt.", "Hedy kan ook tekenen: een schildpad loopt over het scherm. Met <code>forward<\/code> loopt hij vooruit, met <code>turn left<\/code> of <code>turn right<\/code> draait hij."], "voorbeeld": "print Hallo, programmeur!\nask Hoe heet jij?\nprint Leuk je te ontmoeten, answer!", "live": [{"zeg": "Typ één regel en druk op <b>Voer de code uit<\/b>.", "code": "print Hallo klas!", "vraag": "Wat gebeurt er als je de tekst verandert?"}, {"zeg": "Voeg een vraag toe en gebruik het antwoord.", "code": "print Hallo klas!\nask Hoe heet jij?\nprint Leuk je te zien, answer!", "vraag": "Waar komt het woord achter <code>answer<\/code> vandaan?"}, {"zeg": "Maak expres een typfout en laat de foutmelding zien.", "code": "prnt Hallo klas!", "fout": true, "vraag": "Wat vertelt Hedy je? Waar zit de fout?"}, {"zeg": "Nu tekenen: start de schildpad.", "code": "forward 100\nturn right\nforward 100\nturn right", "vraag": "Hoeveel regels heb je nodig voor een heel vierkant?"}], "valkuilen": ["Een commando met een typfout (<code>prnt<\/code>) werkt niet: Hedy kleurt de regel en geeft een melding.", "Na twee keer <code>ask<\/code> onthoudt <code>answer<\/code> alleen het laatste antwoord. Dat lossen we op in level 2!"], "kern": ["print", "ask", "tekenen"], "plus": ["papegaai", "verhaal", "muziek"], "uitdaging": ["teken het!", "ziekenhuis"], "verberg": ["steen, papier, schaar", "spookhuis", "restaurant", "waarzegger", "debugging", "kliederen"]}, {"n": 2, "titel": "Variabelen: dingen onthouden", "fase": "Basis", "nieuw": ["is", "ask (met variabele)", "sleep", "turn met graden"], "uitleg": ["Een <b>variabele<\/b> is een doosje met een naam waar je iets in bewaart. Met <code>is<\/code> stop je er iets in: <code>naam is Hedy<\/code>.", "Bij <code>ask<\/code> zet je nu een variabele vooraan, zodat je meerdere antwoorden kunt onthouden. Met <code>sleep<\/code> wacht het programma even."], "voorbeeld": "naam is ask Hoe heet je?\nhobby is ask Wat doe je graag?\nprint naam vindt hobby geweldig!\nsleep 2\nprint Ik ook!", "live": [{"zeg": "Stop iets in een variabele en print het.", "code": "dier is kat\nprint Mijn lievelingsdier is een dier", "vraag": "Waarom staat er geen 'dier' maar 'kat' op het scherm?"}, {"zeg": "Twee vragen, twee variabelen.", "code": "naam is ask Hoe heet je?\nhobby is ask Wat doe je graag?\nprint naam vindt hobby geweldig!", "vraag": "Wat zou er gebeuren met <code>answer<\/code> uit level 1?"}, {"zeg": "Spanning opbouwen met sleep.", "code": "naam is ask Hoe heet je?\nprint En de winnaar is...\nsleep 3\nprint naam!", "vraag": "Hoe lang wacht het programma?"}, {"zeg": "Een gek resultaat: kijk goed!", "code": "naam is Sam\nprint Mijn naam is naam", "vraag": "Er staat 'Mijn Sam is Sam'. Hoe kan dat? (Dit lossen we op in level 4.)"}], "valkuilen": ["Een variabelenaam is één woord. Gebruik een liggend streepje: <code>lievelings_eten<\/code>.", "Kies namen die niet ook gewoon in je zin staan, anders vervangt Hedy die woorden ook."], "kern": ["ask", "is", "sleep"], "plus": ["papegaai", "verhaal", "tekenen"], "uitdaging": ["teken het!", "ziekenhuis", "debugging"], "verberg": ["steen, papier, schaar", "spookhuis", "muziek", "restaurant", "kliederen"]}, {"n": 3, "titel": "Lijstjes en toeval", "fase": "Basis", "nieuw": ["lijstjes", "at random", "add to", "remove from"], "uitleg": ["Een variabele kan ook een <b>lijstje<\/b> bevatten: zet de dingen achter elkaar met komma's.", "Met <code>at random<\/code> kiest Hedy iets willekeurigs uit de lijst. Met <code>add ... to<\/code> en <code>remove ... from<\/code> maak je de lijst langer of korter."], "voorbeeld": "namen is Ali, Bo, Chris, Dewi\nprint De afwas wordt gedaan door...\nsleep 2\nprint namen at random", "live": [{"zeg": "Maak een lijst en laat Hedy kiezen.", "code": "namen is Ali, Bo, Chris, Dewi\nprint De afwas wordt gedaan door...\nsleep 2\nprint namen at random", "vraag": "Draai het programma een paar keer. Komt er steeds hetzelfde uit?"}, {"zeg": "Laat de speler iemand toevoegen.", "code": "namen is Ali, Bo, Chris, Dewi\nnieuw is ask Wie moet er ook op de lijst?\nadd nieuw to namen\nprint De afwas wordt gedaan door namen at random", "vraag": "Hoe weet je zeker dat de nieuwe naam echt in de lijst zit?"}, {"zeg": "Iemand mag van de lijst af.", "code": "namen is Ali, Bo, Chris, Dewi\nremove Bo from namen\nprint De afwas wordt gedaan door namen at random", "vraag": "Kan Bo nu nog gekozen worden?"}], "valkuilen": ["Vergeet de komma's tussen de items niet.", "Willekeurig betekent soms twee keer achter elkaar hetzelfde. Dat is geen fout!"], "kern": ["random", "dobbelsteen", "add to & remove from"], "plus": ["waarzegger", "steen, papier, schaar", "afwas"], "uitdaging": ["spookhuis", "ziekenhuis", "debugging"], "verberg": ["muziek", "restaurant", "papegaai", "verhaal", "tekenen", "teken het!", "kliederen"]}, {"n": 4, "titel": "Aanhalingstekens", "fase": "Basis", "nieuw": ["'aanhalingstekens'", "clear", "color"], "uitleg": ["Tekst die je <b>letterlijk<\/b> wilt printen zet je nu tussen aanhalingstekens. Alles <i>buiten<\/i> de aanhalingstekens is een variabele. Zo raakt Hedy niet meer in de war (weet je nog: 'Mijn Sam is Sam'?).", "Met <code>clear<\/code> maak je het scherm leeg. Met <code>color<\/code> geef je de schildpad een andere kleur."], "voorbeeld": "naam is ask 'Hoe heet je?'\nprint 'Mijn naam is ' naam\nsleep 2\nclear\nprint 'Het scherm is weer leeg!'", "live": [{"zeg": "Het probleem van level 2 opgelost.", "code": "naam is Sam\nprint 'Mijn naam is ' naam", "vraag": "Waarom staat er een spatie vóór het laatste aanhalingsteken?"}, {"zeg": "Vergeet expres de aanhalingstekens.", "code": "naam is Sam\nprint Mijn naam is naam", "fout": true, "vraag": "Wat zegt de foutmelding?"}, {"zeg": "Een aftelklok met clear en sleep.", "code": "print '3'\nsleep\nclear\nprint '2'\nsleep\nclear\nprint '1'\nsleep\nclear\nprint 'BOEM!'", "vraag": "Wat gebeurt er als je de sleep-regels weghaalt?"}, {"zeg": "Let op de hoge komma!", "code": "print \"Ik heb 2 auto's\"", "vraag": "Waarom gebruiken we hier dubbele aanhalingstekens?"}], "valkuilen": ["Een aanhalingsteken aan het begin én aan het eind.", "Woorden met een hoge komma (auto's) zet je tussen dubbele aanhalingstekens."], "kern": ["'aanhalingstekens'", "clear", "tekenen"], "plus": ["verhaal", "monster", "party planner"], "uitdaging": ["teken het!", "ziekenhuis", "debugging"], "verberg": ["papegaai", "spookhuis", "waarzegger", "restaurant", "muziek", "huizenstylist", "kliederen"]}, {"n": 5, "titel": "Keuzes maken met if", "fase": "Basis", "nieuw": ["if", "else"], "uitleg": ["Met <code>if<\/code> laat je de computer een <b>keuze<\/b> maken: als iets waar is, doet hij het ene. Anders (<code>else<\/code>) doet hij het andere.", "Nu wordt je programma pas echt interactief: wat de speler intypt bepaalt wat er gebeurt."], "voorbeeld": "wachtwoord is ask 'Wat is het wachtwoord?'\nif wachtwoord is hedy123 print 'Welkom, geheim agent!'\nelse print 'Toegang geweigerd!'", "live": [{"zeg": "Een geheime deur.", "code": "wachtwoord is ask 'Wat is het wachtwoord?'\nif wachtwoord is hedy123 print 'Welkom, geheim agent!'\nelse print 'Toegang geweigerd!'", "vraag": "Probeer HEDY123 met hoofdletters. Werkt dat?"}, {"zeg": "Combineer met toeval: een dobbelsteen.", "code": "worp is 1, 2, 3, 4, 5, 6\ngegooid is worp at random\nprint 'Je gooit ' gegooid\nif gegooid is 6 print 'Zes! Nog een keer!'\nelse print 'Volgende speler.'", "vraag": "Hoe vaak moet je draaien voordat je een 6 gooit?"}, {"zeg": "Vergeet expres de aanhalingstekens achter print.", "code": "naam is ask 'Hoe heet je?'\nif naam is Hedy print leuk!\nelse print 'ook leuk'", "fout": true, "vraag": "Wat mist er volgens Hedy?"}], "valkuilen": ["Na <code>if ... is ...<\/code> moet nog een commando komen, bijvoorbeeld <code>print<\/code>.", "Tekst achter <code>print<\/code> staat ook hier tussen aanhalingstekens.", "Hedy let op hoofdletters: <code>Hedy<\/code> is niet hetzelfde als <code>hedy<\/code>."], "kern": ["if & else", "steen, papier, schaar"], "plus": ["dobbelsteen", "talen leren", "afwas"], "uitdaging": ["spookhuis", "teken het!", "ziekenhuis"], "verberg": ["muziek", "verhaal", "papegaai", "tekenen", "debugging", "kliederen"]}, {"n": 6, "titel": "Meer keuzes: elif en in", "fase": "Basis", "nieuw": ["elif", "in"], "uitleg": ["Met <code>elif<\/code> (een samentrekking van <i>else if<\/i>) maak je drie of meer opties. Het commando dat moet gebeuren zet je vanaf nu op een <b>eigen regel<\/b>.", "Met <code>in<\/code> kijk je of iets in een lijstje staat."], "voorbeeld": "prijzen is een fiets, een appeltaart, niks\njouw_prijs is prijzen at random\nprint 'Je wint... ' jouw_prijs\nif jouw_prijs is een fiets\nprint 'Wauw, de hoofdprijs!'\nelif jouw_prijs is een appeltaart\nprint 'Lekker!'\nelse\nprint 'Volgende keer beter.'", "live": [{"zeg": "Een rad van fortuin met drie uitkomsten.", "code": "prijzen is een fiets, een appeltaart, niks\njouw_prijs is prijzen at random\nprint 'Je wint... ' jouw_prijs\nif jouw_prijs is een fiets\nprint 'Wauw, de hoofdprijs!'\nelif jouw_prijs is een appeltaart\nprint 'Lekker!'\nelse\nprint 'Volgende keer beter.'", "vraag": "Hoe voeg je een vierde prijs toe?"}, {"zeg": "Kijken of iets in een lijst staat.", "code": "lekker is pizza, friet, pannenkoeken\neten is ask 'Wat eet je vanavond?'\nif eten in lekker\nprint 'Mmm, lekker!'\nelse\nprint 'Hmm, nou ja...'", "vraag": "Waarom is dit korter dan drie keer <code>if eten is ...<\/code>?"}], "valkuilen": ["<code>if<\/code>, <code>elif<\/code> en <code>else<\/code> staan nu elk op een eigen regel, met het commando op de regel eronder.", "<code>elif<\/code> komt altijd na een <code>if<\/code> en vóór de <code>else<\/code>."], "kern": ["elif", "in"], "plus": ["verhaal", "restaurant", "waarzegger"], "uitdaging": ["recreate it!", "ziekenhuis", "debugging"], "verberg": ["muziek", "kliederen"]}, {"n": 7, "titel": "Rekenen", "fase": "Basis", "nieuw": ["+ - * /", "kommagetallen", "="], "uitleg": ["Hedy kan nu rekenen: <code>+<\/code> (plus), <code>-<\/code> (min), <code>*<\/code> (keer) en <code>/<\/code> (gedeeld door). Kommagetallen schrijf je met een <b>punt<\/b>: <code>2.5<\/code>.", "In plaats van <code>is<\/code> mag je nu ook <code>=<\/code> gebruiken om iets in een variabele te stoppen, zoals in echte programmeertalen."], "voorbeeld": "aantal = ask 'Hoeveel bolletjes ijs wil je?'\ntotaal = aantal * 2.5\nprint 'Dat wordt dan ' totaal ' euro'", "live": [{"zeg": "Tekst of som?", "code": "print '5 + 5'\nprint 5 + 5", "vraag": "Waarom zijn de twee regels verschillend?"}, {"zeg": "Een ijskraam die zelf de prijs uitrekent.", "code": "aantal = ask 'Hoeveel bolletjes ijs wil je?'\ntotaal = aantal * 2.5\nprint 'Dat wordt dan ' totaal ' euro'", "vraag": "Een bolletje kost 2.5 euro. Wat gebeurt er als je 'drie' intypt in plaats van 3?"}, {"zeg": "Een variabele die steeds groter wordt.", "code": "punten = 0\npunten = punten + 10\nprint 'Je hebt ' punten ' punten'\npunten = punten + 10\nprint 'Nu heb je ' punten ' punten'", "vraag": "Lees regel 2 hardop. Wat doet die eigenlijk?"}], "valkuilen": ["Keer is <code>*<\/code>, niet x.", "Kommagetallen met een punt: <code>2.5<\/code>, niet <code>2,5<\/code>.", "Een som tussen aanhalingstekens wordt niet uitgerekend."], "kern": ["rekenen", "is"], "plus": ["spaarvarken", "rekenmachine", "tekenen"], "uitdaging": ["teken het!", "restaurant", "ziekenhuis"], "verberg": ["muziek", "zing een liedje!", "dobbelsteen", "afwas", "waarzegger", "debugging", "kliederen"]}, {"n": 8, "titel": "Herhalen met repeat", "fase": "Basis", "nieuw": ["repeat ... times"], "uitleg": ["Programmeurs houden niet van dubbel werk. Met <code>repeat<\/code> laat je een regel een aantal keer uitvoeren.", "Het aantal mag ook een variabele zijn, bijvoorbeeld de leeftijd die de speler intypt."], "voorbeeld": "leeftijd = ask 'Hoe oud ben je geworden?'\nrepeat leeftijd times print 'Hieperdepiep hoera!'", "live": [{"zeg": "Drie regels worden er één.", "code": "repeat 3 times print 'Hip hip hoera!'", "vraag": "Hoe laat je het 100 keer gebeuren?"}, {"zeg": "Repeat met een variabele.", "code": "leeftijd = ask 'Hoe oud ben je geworden?'\nrepeat leeftijd times print 'Hieperdepiep hoera!'", "vraag": "Wie durft er 1000 in te typen?"}, {"zeg": "Probeer een vierkant te tekenen met repeat...", "code": "repeat 4 times forward 80\nrepeat 4 times turn 90", "vraag": "Waarom krijg je één lange lijn in plaats van een vierkant? (Dit lossen we op in level 9!)"}], "valkuilen": ["Vergeet het woord <code>times<\/code> niet.", "In dit level herhaal je maar één regel tegelijk."], "kern": ["repeat", "repeat 2"], "plus": ["zing een liedje!", "muziek", "dobbelsteen"], "uitdaging": ["teken het!", "nieuwjaar", "ziekenhuis"], "verberg": ["verhaal", "afwas", "waarzegger", "restaurant", "debugging", "kliederen", "gefeliciteerd"]}, {"n": 9, "titel": "Blokken met inspringen", "fase": "Gevorderd", "nieuw": ["inspringen (4 spaties)", "blokken bij repeat, if en else"], "uitleg": ["Nu kun je <b>meerdere regels<\/b> samen herhalen of samen laten uitvoeren na een <code>if<\/code>. Die regels laat je beginnen met 4 spaties (of een tab): dat heet <b>inspringen<\/b>.", "Alle ingesprongen regels samen vormen een <b>blok<\/b>. Dit is precies hoe het in Python ook werkt, dus het is een belangrijke stap!"], "voorbeeld": "repeat 4 times\n    forward 100\n    turn 90", "live": [{"zeg": "Het vierkant van level 8, maar nu goed.", "code": "repeat 4 times\n    forward 100\n    turn 90", "vraag": "Wat moet je veranderen voor een driehoek? (Tip: hoeveel graden?)"}, {"zeg": "Vergeet expres in te springen.", "code": "repeat 4 times\nforward 100\nturn 90", "fout": true, "vraag": "Wat zegt Hedy? Hoe los je het op?"}, {"zeg": "Een if met een blok.", "code": "naam = ask 'Hoe heet je?'\nif naam is Hedy\n    print 'Welkom Hedy!'\n    print 'Jij mag de computer besturen.'\nelse\n    print 'Sorry, alleen Hedy mag erin.'", "vraag": "Welke regels horen bij de if, en welke bij de else?"}, {"zeg": "Wat hoort wel en niet in het blok?", "code": "repeat 3 times\n    print 'Dit staat in het blok'\nprint 'Dit staat erbuiten'", "vraag": "Hoe vaak verschijnt de laatste regel? Waarom?"}], "valkuilen": ["Precies 4 spaties (of 1 tab) per niveau, en overal hetzelfde.", "Een regel die niet inspringt, hoort niet meer bij het blok."], "kern": ["repeat", "if & else", "tekenen", "debugging"], "plus": ["zing een liedje!", "verhaal", "restaurant"], "uitdaging": ["teken het!", "ziekenhuis", "kliederen"], "verberg": ["waarzegger", "repeat 2", "muziek"]}, {"n": 10, "titel": "Blokken in blokken, and en or", "fase": "Gevorderd", "nieuw": ["nesten", "and", "or"], "uitleg": ["Je mag nu een blok ín een ander blok zetten: een <code>if<\/code> in een <code>repeat<\/code>, of een <code>if<\/code> in een <code>if<\/code>. Dat heet <b>nesten<\/b>. Per niveau spring je 4 spaties verder in.", "Met <code>and<\/code> moeten twee dingen allebei waar zijn. Met <code>or<\/code> is één van de twee al genoeg."], "voorbeeld": "punten = 0\nrepeat 3 times\n    antwoord = ask 'Hoeveel is 7 keer 8?'\n    if antwoord is 56\n        print 'Goed!'\n        punten = punten + 1\n    else\n        print 'Helaas, het is 56.'\nprint 'Je hebt ' punten ' punten.'", "live": [{"zeg": "Een quiz die drie keer vraagt en punten telt.", "code": "punten = 0\nrepeat 3 times\n    antwoord = ask 'Hoeveel is 7 keer 8?'\n    if antwoord is 56\n        print 'Goed!'\n        punten = punten + 1\n    else\n        print 'Helaas, het is 56.'\nprint 'Je hebt ' punten ' punten.'", "vraag": "Waarom staat de laatste print helemaal links?"}, {"zeg": "Twee voorwaarden tegelijk.", "code": "dag = ask 'Welke dag is het?'\nif dag is zaterdag or dag is zondag\n    print 'Weekend! Uitslapen!'\nelse\n    print 'Wekker om 7 uur...'", "vraag": "Wat gebeurt er als je <code>or<\/code> verandert in <code>and<\/code>?"}], "valkuilen": ["Tel de spaties: een blok in een blok begint met 8 spaties.", "Bij <code>and<\/code>/<code>or<\/code> schrijf je beide vergelijkingen helemaal uit: <code>dag is zaterdag or dag is zondag<\/code>."], "kern": ["repeat", "if & else", "and & or"], "plus": ["steen, papier, schaar", "rekenmachine", "geheim agent"], "uitdaging": ["rekenmachine 2", "spookhuis", "ziekenhuis", "kliederen"], "verberg": ["verhaal", "muziek", "restaurant", "tekenen", "teken het!", "debugging"]}, {"n": 11, "titel": "Voor elk item: for", "fase": "Gevorderd", "nieuw": ["for ... in"], "uitleg": ["Met <code>for<\/code> loop je een lijstje langs: voor <b>elk<\/b> item in de lijst wordt het blok één keer uitgevoerd. De variabele achter <code>for<\/code> is steeds het volgende item."], "voorbeeld": "vrienden = Sam, Noor, Jesse\nfor vriend in vrienden\n    print 'Hoi ' vriend '!'", "live": [{"zeg": "Iedereen begroeten.", "code": "vrienden = Sam, Noor, Jesse\nfor vriend in vrienden\n    print 'Hoi ' vriend '!'", "vraag": "Wat is <code>vriend<\/code> de tweede keer?"}, {"zeg": "Een gekleurd vierkant.", "code": "kleuren = red, green, blue, orange\nfor kleur in kleuren\n    color kleur\n    forward 80\n    turn 90", "vraag": "Hoe maak je er een zeshoek van?"}, {"zeg": "Een spiraal: de afstanden komen uit een lijst.", "code": "afstanden = 10, 20, 30, 40, 50, 60, 70, 80\nfor afstand in afstanden\n    forward afstand\n    turn 90", "vraag": "Wat gebeurt er met andere getallen bij turn?"}], "valkuilen": ["<code>for vriend in vrienden<\/code>: de eerste naam verzin je zelf, de tweede is de naam van je lijst.", "Kleuren voor de schildpad zijn Engels: red, green, blue..."], "kern": ["for", "afwas", "tekenen"], "plus": ["harry potter", "zing nog een lied!", "dobbelsteen"], "uitdaging": ["teken het!", "ziekenhuis", "kliederen"], "verberg": ["waarzegger", "zing een liedje!", "verhaal", "steen, papier, schaar", "rekenmachine", "restaurant", "debugging"]}, {"n": 12, "titel": "Functies: je eigen commando", "fase": "Gevorderd", "nieuw": ["define", "call"], "uitleg": ["Een <b>functie<\/b> is een blokje code met een naam. Met <code>define<\/code> maak je hem, met <code>call<\/code> voer je hem uit, zo vaak als je wilt.", "Zo maak je eigenlijk je eigen commando. Tip: zet je functies bovenaan je programma en sla daarna een regel over."], "voorbeeld": "define vierkant\n    repeat 4 times\n        forward 50\n        turn 90\n\nrepeat 8 times\n    call vierkant\n    turn 45", "live": [{"zeg": "Maak je eigen commando 'vierkant'.", "code": "define vierkant\n    repeat 4 times\n        forward 50\n        turn 90\n\ncall vierkant", "vraag": "Er gebeurt pas iets bij <code>call<\/code>. Waarom?"}, {"zeg": "Gebruik je commando vaker: een bloem!", "code": "define vierkant\n    repeat 4 times\n        forward 50\n        turn 90\n\nrepeat 8 times\n    call vierkant\n    turn 45", "vraag": "Hoe maak je een bloem met 12 blaadjes? (Tip: 360 gedeeld door ...)"}, {"zeg": "Een functie met tekst.", "code": "define juichen\n    print 'Hiep hiep...'\n    sleep 1\n    print 'HOERA!'\n\nnaam = ask 'Wie is er jarig?'\nprint 'Lang leve ' naam\ncall juichen\ncall juichen", "vraag": "Wat moet je veranderen als je 'HOERA!' anders wilt schrijven? Op hoeveel plekken?"}], "valkuilen": ["Zonder <code>call<\/code> gebeurt er niets met je functie.", "De regels van de functie springen in onder <code>define<\/code>."], "kern": ["functies", "tekenen"], "plus": ["muziek", "zing nog een lied!"], "uitdaging": ["teken het!", "Teken meer!", "ziekenhuis", "kliederen"], "verberg": ["debugging", "gefeliciteerd"]}, {"n": 13, "titel": "Echte Python-schrijfwijze", "fase": "Expert", "nieuw": ["print( )", "input( )", "dubbele punt :", "== != < > <= >="], "uitleg": ["Vanaf nu lijkt Hedy op echte Python: <code>print<\/code> krijgt haakjes, <code>ask<\/code> heet <code>input<\/code> en achter <code>if<\/code> en <code>else<\/code> komt een dubbele punt.", "Je kunt nu ook getallen vergelijken: groter dan <code>&gt;<\/code>, kleiner dan <code>&lt;<\/code>, gelijk aan <code>==<\/code> en niet gelijk aan <code>!=<\/code>."], "voorbeeld": "leeftijd = input('Hoe oud ben je?')\nif leeftijd >= 14:\n    print('Jij mag de film zien!')\nelse:\n    print('Nog even wachten...')", "live": [{"zeg": "Hetzelfde programma, nieuwe schrijfwijze.", "code": "naam = input('Hoe heet je?')\nprint('Hallo ', naam)", "vraag": "Wat is er anders dan in level 12?"}, {"zeg": "Vergelijken met getallen.", "code": "leeftijd = input('Hoe oud ben je?')\nif leeftijd >= 14:\n    print('Jij mag de film zien!')\nelse:\n    print('Nog even wachten...')", "vraag": "Is iemand van precies 14 oud genoeg? Hoe zie je dat?"}], "valkuilen": ["Vergeet de dubbele punt niet achter <code>if<\/code>, <code>elif<\/code> en <code>else<\/code>.", "Gelijk aan is <code>==<\/code> (twee isgelijktekens)."], "kern": ["print", "ask", "if & else", "groter dan en kleiner dan"], "plus": ["quizmaster", "pretpark"], "uitdaging": ["kermis", "ziekenhuis", "kliederen"], "verberg": ["verhaal", "markt", "rekenmachine", "operatoren", "for", "debugging"]}, {"n": 14, "titel": "Lijsten met [haken]", "fase": "Expert", "nieuw": ["[lijsten]", "lijst[1]", "[random]", "range( )"], "uitleg": ["Lijsten schrijf je nu zoals in Python, tussen vierkante haken, met tekst tussen aanhalingstekens.", "Met een getal tussen haken pak je één item: <code>snacks[1]<\/code> is het eerste item. Met <code>for i in range(1, 4):<\/code> tel je van 1 tot en met 3."], "voorbeeld": "snacks = ['chips', 'drop', 'popcorn']\nfor i in range(1, 4):\n    print(i, ': ', snacks[i])\nprint('Ik kies ', snacks[random])", "live": [{"zeg": "Items uit een lijst pakken.", "code": "snacks = ['chips', 'drop', 'popcorn']\nprint(snacks[1])\nprint(snacks[random])", "vraag": "Welk getal hoort bij 'popcorn'?"}, {"zeg": "Tellen met range.", "code": "snacks = ['chips', 'drop', 'popcorn']\nfor i in range(1, 4):\n    print(i, ': ', snacks[i])", "vraag": "Wat gebeurt er met <code>range(1, 5)<\/code>?"}], "valkuilen": ["Hedy begint te tellen bij 1 (in echte Python begint het bij 0!).", "Tekst in een lijst altijd tussen aanhalingstekens."], "kern": ["lijstjes", "random", "for"], "plus": ["spookhuis", "rekenmachine"], "uitdaging": ["zing nog een lied!", "ziekenhuis", "kliederen"], "verberg": ["zing een liedje!", "teken het!", "talen leren", "debugging"]}, {"n": 15, "titel": "Functies met argumenten en return", "fase": "Expert", "nieuw": ["def", "argumenten", "return"], "uitleg": ["Functies maak je nu met <code>def naam():<\/code> en roep je aan met <code>naam()<\/code>. Tussen de haakjes kun je een <b>argument<\/b> meegeven: informatie die de functie gebruikt.", "Met <code>return<\/code> geeft een functie een antwoord terug, bijvoorbeeld de uitkomst van een berekening."], "voorbeeld": "def begroet(naam):\n    print('Hallo ', naam, '!')\n\nbegroet('Sam')\nbegroet('Noor')", "live": [{"zeg": "Een functie met een argument.", "code": "def begroet(naam):\n    print('Hallo ', naam, '!')\n\nbegroet('Sam')\nbegroet('Noor')", "vraag": "Hoe begroet je iedereen uit een lijst?"}, {"zeg": "Een functie die iets teruggeeft.", "code": "def verdubbel(getal):\n    return getal * 2\n\nuitkomst = verdubbel(21)\nprint('Het antwoord is ', uitkomst)", "vraag": "Wat is het verschil tussen <code>print<\/code> en <code>return<\/code>?"}], "valkuilen": ["Haakjes en dubbele punt: <code>def begroet(naam):<\/code>", "Een functie met <code>return<\/code> geeft iets terug, maar print het niet vanzelf."], "kern": ["functies", "functies met argumenten", "functies met return value"], "plus": ["muziek 2", "spaarvarken"], "uitdaging": ["hotel", "ziekenhuis", "kliederen"], "verberg": ["muziek", "zing een liedje!", "Teken meer!", "muziek 3", "rekenmachine", "rekenmachine 2", "teken het!", "debugging"]}, {"n": 16, "titel": "Herhalen zolang: while", "fase": "Expert", "nieuw": ["while"], "uitleg": ["Een <code>while<\/code>-loop herhaalt zolang iets waar is. Handig als je niet van tevoren weet hoe vaak je moet herhalen, bijvoorbeeld tot iemand het goede antwoord geeft.", "Let op: zorg dat de voorwaarde ooit onwaar wordt, anders stopt je programma nooit!"], "voorbeeld": "antwoord = 0\nwhile antwoord != 25:\n    antwoord = input('Wat is 5 keer 5?')\nprint('Eindelijk goed!')", "live": [{"zeg": "Doorvragen tot het goed is.", "code": "antwoord = 0\nwhile antwoord != 25:\n    antwoord = input('Wat is 5 keer 5?')\nprint('Eindelijk goed!')", "vraag": "Waarom staat <code>antwoord = 0<\/code> bovenaan?"}, {"zeg": "Raad mijn getal.", "code": "getallen = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]\ngeheim = getallen[random]\ngok = 0\npogingen = 0\nwhile gok != geheim:\n    gok = input('Raad een getal van 1 tot 10')\n    pogingen = pogingen + 1\n    if gok < geheim:\n        print('Hoger!')\n    if gok > geheim:\n        print('Lager!')\nprint('Goed! Je had ', pogingen, ' pogingen nodig.')", "vraag": "Wat is de slimste manier om te raden?"}], "valkuilen": ["Verander binnen de loop iets, anders blijft hij eeuwig doorgaan.", "Niet gelijk aan is <code>!=<\/code>."], "kern": ["while", "dobbelsteen"], "plus": ["steen, papier, schaar", "rekenmachine"], "uitdaging": ["teken het!", "ziekenhuis", "kliederen"], "verberg": ["verhaal", "muziek", "restaurant", "raad mijn getal", "debugging", "gefeliciteerd"]}], "lessen": [{"n": 1, "levels": [1, 2, 3], "titel": "Kennismaken met Hedy", "doel": "Iedereen is ingelogd, kent de omgeving en heeft level 1 en 2 af.", "plan": [["0-15", "Welkom, inloggen in de Hedy-klas, uitleg routekaart en de regel 'drie voor mij'"], ["15-25", "Live-coding level 1"], ["25-50", "Werken aan level 1"], ["50-60", "Live-coding level 2 (pauze/beweegmoment ervoor)"], ["60-90", "Werken aan level 2, snelle leerlingen door naar 3"], ["90-100", "Show & tell: 2-3 programma's op het bord, routekaart bijwerken"]]}, {"n": 2, "levels": [3, 4, 5], "titel": "Lijstjes, aanhalingstekens en keuzes", "doel": "Iedereen heeft level 3 en 4 af. Level 5 (if) is gestart.", "plan": [["0-10", "Terugblik + live-coding level 3"], ["10-40", "Werken aan level 3 en 4 (verlengde instructie level 4 voor wie eraan toe is)"], ["40-50", "Pauze/beweegmoment"], ["50-60", "Live-coding level 5: if"], ["60-90", "Werken aan eigen route"], ["90-100", "Show & tell"]]}, {"n": 3, "levels": [5, 6, 7], "titel": "Keuzes en rekenen", "doel": "Iedereen heeft level 5 en 6 af. Level 7 is gestart.", "plan": [["0-10", "Terugblik + live-coding level 6"], ["10-45", "Werken (groepje 'level 5 nog bezig' krijgt verlengde instructie)"], ["45-55", "Pauze/beweegmoment"], ["55-65", "Live-coding level 7: rekenen"], ["65-90", "Werken"], ["90-100", "Show & tell"]]}, {"n": 4, "levels": [7, 8, 9], "titel": "Herhalen", "doel": "Iedereen heeft level 7 en 8 af. Level 9 is gestart.", "plan": [["0-10", "Live-coding level 8: repeat en het vierkant-probleem"], ["10-45", "Werken"], ["45-55", "Pauze; unplugged: 'mens-robot' met repeat-blokken"], ["55-70", "Live-coding level 9: inspringen (klassikaal, belangrijk!)"], ["70-90", "Werken"], ["90-100", "Show & tell"]]}, {"n": 5, "levels": [9, 10, 11], "titel": "Blokken en nesten", "doel": "Iedereen heeft level 9 af. Dit is het minimum voor het eindproject.", "plan": [["0-15", "Terugblik inspringen: fouten zoeken in code op het bord"], ["15-45", "Werken; verlengde instructie level 10 voor wie eraan toe is"], ["45-55", "Pauze"], ["55-90", "Werken; verlengde instructie level 11"], ["90-100", "Show & tell + vooruitblik eindproject: ideeën laten zien"]]}, {"n": 6, "levels": [11, 12], "titel": "Functies + start eindproject", "doel": "Iedereen heeft een ideekaart voor het eindproject. Wie wil, maakt kennis met functies.", "plan": [["0-10", "Live-coding level 12: een bloem met een functie"], ["10-45", "Werken aan je route"], ["45-55", "Pauze"], ["55-75", "Kick-off eindproject: voorbeelden laten zien, ideekaart invullen"], ["75-100", "Eerste stap van je eindproject bouwen"]]}, {"n": 7, "levels": [], "titel": "Eindproject bouwen", "doel": "Iedereen heeft een werkende eerste versie.", "plan": [["0-10", "Korte check-in: wat ga je vandaag af krijgen?"], ["10-45", "Bouwen; snelle leerlingen mogen een Expert-level gebruiken"], ["45-55", "Pauze"], ["55-85", "Bouwen; 'testmaatje': laat een klasgenoot je programma uitproberen"], ["85-100", "Rondje: wat werkt al, waar loop je vast?"]]}, {"n": 8, "levels": [], "titel": "Afronden en Hedy-expo", "doel": "Iedereen laat zijn of haar programma zien.", "plan": [["0-40", "Laatste verbeteringen, programma delen/inleveren"], ["40-50", "Pauze; opstellen expo"], ["50-90", "Hedy-expo: de helft van de klas staat bij de pc, de andere helft probeert uit; na 20 minuten wisselen"], ["90-100", "Afsluiting: wat vond je ervan? Wat is Informatica in de bovenbouw?"]]}]};
+const L = DATA.levels, LES = DATA.lessen;
+const app = document.getElementById('app');
+const zone = {Basis:'#e6f5c8', Gevorderd:'#ffffff', Expert:'#ff6f59'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KW = new Set('print ask answer is sleep forward turn left right color play at random add to remove from clear if else elif in repeat times for define call and or input def return while range'.split(' '));
+function hl(code){
+  return code.split('\n').map(line => {
+    let out = '', re = /('[^']*'?|"[^"]*"?|#.*$|\b\d+(?:\.\d+)?\b|[A-Za-z_][A-Za-z_0-9]*)/g, last = 0, m;
+    while ((m = re.exec(line))) {
+      out += esc(line.slice(last, m.index)); const t = m[0];
+      if (t[0] === "'" || t[0] === '"') out += '<span class="st">' + esc(t) + '</span>';
+      else if (t[0] === '#') out += '<span class="cm">' + esc(t) + '</span>';
+      else if (/^\d/.test(t)) out += '<span class="nu">' + t + '</span>';
+      else if (KW.has(t)) out += '<span class="kw">' + t + '</span>';
+      else out += esc(t);
+      last = m.index + t.length;
+    }
+    return out + esc(line.slice(last));
+  }).join('\n');
+}
+const codeBox = (c, id) => `<div class="code" id="${id}"><button class="copy" data-copy="${id}">Kopieer</button>${hl(c)}</div>`;
+let mem = {}; try { mem = JSON.parse(localStorage.getItem('hedyroute') || '{}') || {}; } catch (e) {}
+const store = {get: k => mem[k], set(k, v){ mem[k] = v; try { localStorage.setItem('hedyroute', JSON.stringify(mem)); } catch (e) {} }};
+const STAR = {kern:['★','k1','Kern'], plus:['★★','k2','Plus'], uitdaging:['★★★','k3','Uitdaging']};
+const hedyLink = n => `https://hedy.org/hedy/${n}`;
+
+function viewStart(){
+  return `<section class="band hero"><div class="wrap">
+    <h1>Programmeren met Hedy</h1>
+    <p class="lead">In acht blokuren leer je programmeren, stap voor stap. Hedy begint heel simpel en wordt per level een beetje meer zoals Python, een echte programmeertaal. Hoe ver jij komt, bepaal je zelf.</p>
+    <div class="map" id="map"></div>
+    <div class="legend"><span><i style="background:${zone.Basis}"></i>Basis, level 1 t/m 8</span><span><i style="background:${zone.Gevorderd}"></i>Gevorderd, level 9 t/m 12</span><span><i style="background:${zone.Expert}"></i>Expert, level 13 t/m 16 (uitdaging)</span></div>
+    <p style="margin-top:22px" class="ctrl"><a class="btn solid" href="https://hedy.org">Naar Hedy en inloggen</a><a class="btn" href="#route">Bekijk je routekaart</a></p>
+  </div></section>
+  <section class="band"><div class="wrap">
+    <h2>Zo werkt een les</h2>
+    <div class="grid3">
+      <div class="card"><h3>1. Kijk mee</h3><p>De les begint met een korte demonstratie van het nieuwe commando. Gemist? Op de pagina van elk level staat dezelfde uitleg, en bij <b>Doe het na</b> kun je de stappen zelf volgen.</p></div>
+      <div class="card"><h3>2. Werk je route af</h3><p>Op je <a href="#route">routekaart</a> staat per level welke avonturen je doet. Eerst de <span class="stars k1">★ kern</span>, dan <span class="stars k2">★★ plus</span> en <span class="stars k3">★★★ uitdaging</span>. Kern af? Dan mag je door naar het volgende level.</p></div>
+      <div class="card"><h3>3. Laat zien wat je maakte</h3><p>Aan het eind van de les laten een paar leerlingen hun programma op het bord zien. Iets moois gemaakt? Meld je aan!</p></div>
+    </div>
+    <h2 style="margin-top:34px">Vast? Drie voor mij</h2>
+    <div class="grid3">
+      <div class="card"><h3>Spiekbriefje</h3><p>In elk level staat een knop met 🤔. Daar staan alle commando's van dat level met een voorbeeld.</p></div>
+      <div class="card"><h3>Debugger</h3><p>De knop met het lieveheersbeestje voert je programma regel voor regel uit. Zo zie je waar het misgaat.</p></div>
+      <div class="card"><h3>Je buurman of buurvrouw</h3><p>Twee zien meer dan één. Kom je er samen nog niet uit? Dan help ik je.</p></div>
+    </div>
+  </div></section>`;
+}
+
+function drawMap(){
+  const m = document.getElementById('map'); if (!m) return;
+  const W = m.clientWidth, per = W >= 760 ? 8 : W >= 440 ? 4 : 3, rows = Math.ceil(16 / per), rowH = 108;
+  m.style.setProperty('--h', rows * rowH + 'px');
+  const mx = per >= 8 ? 52 : 58, bulge = per >= 8 ? 46 : 40, gap = (W - 2 * mx) / (per - 1 || 1), pts = [];
+  for (let i = 0; i < 16; i++) { const r = Math.floor(i / per), c = i % per, cc = r % 2 ? per - 1 - c : c; pts.push([mx + cc * gap, 30 + r * rowH]); }
+  let d = 'M' + pts[0].join(' ');
+  for (let i = 1; i < 16; i++) {
+    const [x, y] = pts[i], [px, py] = pts[i-1];
+    d += y === py ? ` L${x} ${y}` : ` C${px + (Math.floor((i-1)/per)%2 ? -bulge : bulge)} ${py} ${x + (Math.floor((i-1)/per)%2 ? -bulge : bulge)} ${y} ${x} ${y}`;
+  }
+  m.innerHTML = `<svg aria-hidden="true"><path d="${d}" fill="none" stroke="#e6f5c8" stroke-opacity=".5" stroke-width="10" stroke-linecap="round"/></svg>` +
+    L.map((l, i) => `<a href="#level-${l.n}" style="left:${pts[i][0]}px;top:${pts[i][1]}px;background:${zone[l.fase]};color:#00463c;--zc:${zone[l.fase]}" aria-label="Level ${l.n}: ${esc(l.titel)}">${l.n}<span>${esc(l.titel)}</span></a>`).join('');
+}
+
+function viewLevel(n){
+  const l = L[n-1]; if (!l) return viewStart();
+  const step = Math.min(store.get('step'+n) || 0, l.live.length - 1);
+  const s = l.live[step];
+  const adv = ['kern','plus','uitdaging'].map(k => `<div class="card"><h3><span class="stars ${STAR[k][1]}">${STAR[k][0]}</span> ${STAR[k][2]}</h3><ul>${l[k].map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`).join('');
+  return `<section class="band lvhead"><div class="wrap">
+    <div class="row"><div class="num">${n}</div><div><p style="margin:0;color:var(--lime);font-weight:600">${l.fase}</p><h1 style="margin:0">${esc(l.titel)}</h1></div></div>
+    <p style="margin:14px 0 4px">Nieuw in dit level:</p>${l.nieuw.map(c => `<span class="chip">${esc(c)}</span>`).join('')}
+    <p class="ctrl" style="margin-top:18px"><a class="btn solid" href="${hedyLink(n)}">Open level ${n} in Hedy</a></p>
+    <nav class="pager" aria-label="Levels">${L.map(x => `<a href="#level-${x.n}" class="${x.n===n?'on':''}">${x.n}</a>`).join('')}</nav>
+  </div></section>
+  <section class="band">
+    <div class="sec"><h2>Uitleg</h2>${l.uitleg.map(p => `<p>${p}</p>`).join('')}${codeBox(l.voorbeeld, 'vb')}</div>
+    <div class="sec"><h2>Doe het na</h2>
+      <div class="live" id="live">
+        <div class="bar"><b>Stap ${step+1} van ${l.live.length}</b><div class="dots">${l.live.map((_, i) => `<i class="${i===step?'on':''}"></i>`).join('')}</div>
+          <div class="ctrl"><button id="prev" ${step===0?'disabled':''}>Vorige</button><button id="next" ${step===l.live.length-1?'disabled':''}>Volgende</button><button id="big" title="Grotere letters voor op het bord">Groot</button></div></div>
+        <div class="body">
+          <p class="say">${s.zeg}</p>
+          ${s.fout ? '<span class="err">Deze code geeft expres een foutmelding</span>' : ''}
+          ${codeBox(s.code, 'lc')}
+          <div class="q"><b>Denkvraag:</b>${s.vraag}</div>
+        </div>
+      </div>
+    </div>
+    <div class="sec"><h2>Let op!</h2><ul class="warn">${l.valkuilen.map(v => `<li>${v}</li>`).join('')}</ul></div>
+    <div class="sec"><h2>Avonturen in dit level</h2><p class="muted">Deze tabbladen vind je in Hedy. Doe ze van links naar rechts.</p><div class="adv">${adv}</div>
+      <p class="ctrl" style="margin-top:18px">${n>1?`<a class="btn" href="#level-${n-1}">← Level ${n-1}</a>`:''}${n<16?`<a class="btn" href="#level-${n+1}">Level ${n+1} →</a>`:''}</p></div>
+  </section>`;
+}
+
+function viewRoute(){
+  const box = l => {
+    const items = ['kern','plus','uitdaging'].flatMap(k => l[k].map(a => [k, a]));
+    const done = items.filter(([k, a]) => store.get(`${l.n}|${a}`)).length;
+    return `<div class="lvbox"><h4><a href="#level-${l.n}">Level ${l.n}: ${esc(l.titel)}</a></h4>
+      <div class="prog" aria-hidden="true"><i style="width:${Math.round(done/items.length*100)}%"></i></div><p class="muted" style="margin:0 0 4px;font-size:14px">${done} van ${items.length} gedaan</p>
+      ${items.map(([k, a]) => `<label class="check"><input type="checkbox" data-key="${l.n}|${esc(a)}" ${store.get(`${l.n}|${a}`)?'checked':''}><span><span class="stars ${STAR[k][1]}">${STAR[k][0]}</span> ${esc(a)}</span></label>`).join('')}</div>`;
+  };
+  return `<section class="band hero"><div class="wrap"><h1>Jouw routekaart</h1>
+    <p class="lead">Per les zie je welke levels aan de beurt zijn. Vink af wat je gedaan hebt. Je mag altijd verder dan de les: kern af, dan door!</p>
+    <p class="legend"><span class="stars" style="color:#e6f5c8">★ kern: dit doet iedereen</span><span class="stars" style="color:#cfe0ff">★★ plus: extra oefenen</span><span class="stars" style="color:#ffb3a6">★★★ uitdaging: voor wie meer wil</span></p></div></section>
+  <section class="band"><div class="wrap" style="max-width:860px">
+    <p class="muted">Let op: je vinkjes worden alleen bewaard op deze computer, in deze browser.</p>
+    ${LES.map(les => `<div class="les"><h3>Les ${les.n}: ${esc(les.titel)}</h3><p><b>Doel:</b> ${esc(les.doel)}</p>
+      ${les.levels.map(n => box(L[n-1])).join('') || `<p><a class="btn" href="#eindproject">Naar het eindproject</a></p>`}</div>`).join('')}
+    <div class="les"><h3>Nog sneller? Expert-levels</h3><p>Ben je klaar met level 12? Dan mag je door met de Expert-levels. Daar leer je de schrijfwijze van echt Python.</p>${[13,14,15,16].map(n => box(L[n-1])).join('')}</div>
+  </div></section>`;
+}
+
+function viewEind(){
+  return `<section class="band hero"><div class="wrap"><h1>Eindproject: jouw eigen programma</h1>
+    <p class="lead">In de laatste lessen maak je iets helemaal zelf. Er is geen cijfer: het gaat erom dat je laat zien wat jij kunt en dat je er hard aan werkt. In de laatste les houden we een Hedy-expo waar iedereen elkaars programma uitprobeert.</p></div></section>
+  <section class="band"><div class="wrap" style="max-width:860px">
+    <h2>Stap 1: vul je ideekaart in</h2>
+    <div class="card"><ol><li>Wat ga je maken? Beschrijf het in één of twee zinnen.</li><li>Wat ziet of doet de speler?</li><li>Welke commando's ga je gebruiken?</li><li>Wat is je eerste stap? Wat maak je als eerste werkend?</li><li>Wat voeg je toe als je tijd over hebt?</li></ol></div>
+    <h2 style="margin-top:30px">Stap 2: bouw het in je hoogste level</h2>
+    <p>Maak je programma in het hoogste level dat je hebt gehaald, in het tabblad <b>kliederen</b> (vanaf level 9). Bouw het in kleine stukjes en test na elk stukje.</p>
+    <div class="card"><h3>Waar moet het aan voldoen?</h3><ul>
+      <li>Je hebt het zelf bedacht en gemaakt, je hebt geen bestaande code gekopieerd.</li>
+      <li>De speler doet iets: je gebruikt <code>ask</code> (of <code>input</code>).</li>
+      <li>Je programma maakt een keuze: je gebruikt <code>if</code>.</li>
+      <li>Je programma herhaalt iets: je gebruikt <code>repeat</code>, <code>for</code> of <code>while</code>.</li>
+      <li>Je kunt in de expo uitleggen hoe één stukje van je code werkt.</li></ul></div>
+    <h2 style="margin-top:30px">Ideeën</h2>
+    <div class="grid3">
+      <div class="card"><h3>Level 9 en 10</h3><p>Een quiz die punten telt. Een keuzeverhaal waarin de speler de afloop bepaalt. Een tekening met herhaalde vormen. Een restaurant dat de rekening uitrekent.</p></div>
+      <div class="card"><h3>Level 11 en 12</h3><p>Een kunstwerk met je eigen tekenfunctie. Een spel waarin iedere speler uit een lijst een beurt krijgt. Een liedje dat de computer zingt en speelt.</p></div>
+      <div class="card"><h3>Level 13 tot 16</h3><p>Raad mijn getal met hints. Een rekenmachine met eigen functies. Een spel dat doorgaat tot je gewonnen hebt (<code>while</code>).</p></div>
+    </div>
+    <h2 style="margin-top:30px">Stap 3: laat het testen en deel het</h2>
+    <p>Laat een klasgenoot je programma uitproberen voordat het af is: werkt alles zoals jij denkt? Klaar? Lever je programma in met het papieren vliegtuigje in Hedy.</p>
+  </div></section>`;
+}
+
+function viewDocent(){
+  return `<section class="band hero"><div class="wrap"><h1>Voor de docent</h1><p class="lead">Lesplan per blokuur, de inrichting van de Hedy-klas per level, en tips voor differentiatie en motivatie.</p></div></section>
+  <section class="band"><div class="wrap" style="max-width:960px">
+    <h2>Lesplan (8 blokuren van 100 minuten)</h2>
+    <p class="muted">De levels per les zijn het minimale tempo. Wie de kern af heeft, gaat door. Bij 7 lessen: voeg les 7 en 8 samen en houd de expo korter.</p>
+    ${LES.map(les => `<div class="les"><h3>Les ${les.n}: ${esc(les.titel)}</h3><p><b>Doel:</b> ${esc(les.doel)}${les.levels.length?` · <b>Levels:</b> ${les.levels.join(', ')}`:''}</p>
+      <table class="stack"><thead><tr><th>Minuut</th><th>Activiteit</th></tr></thead><tbody>${les.plan.map(([t, a]) => `<tr><td class="t">${t}</td><td>${esc(a)}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+    <h2 style="margin-top:30px">Hedy-klas inrichten</h2>
+    <div class="card"><ol>
+      <li>Maak bij <b>Voor leerkrachten</b> een klas aan en maak leerlingaccounts aan (of laat ze zelf joinen met de uitnodigingslink).</li>
+      <li>Ga naar je klas en open de instellingen om levels en avonturen aan te passen.</li>
+      <li>Zet alle levels 1 t/m 16 open, zodat snelle leerlingen door kunnen. De routekaart bepaalt het tempo.</li>
+      <li>Haal per level de avonturen weg uit de kolom <b>Verbergen</b> hieronder en zet de rest in de volgorde kern, plus, uitdaging.</li>
+      <li>Klik op <b>Bekijk als leerling</b> om te controleren, en sla op.</li></ol></div>
+    <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Level</th><th>★ Kern</th><th>★★ Plus</th><th>★★★ Uitdaging</th><th>Verbergen</th></tr></thead><tbody>
+      ${L.map(l => `<tr><td><b>${l.n}</b></td><td>${l.kern.map(esc).join(', ')}</td><td>${l.plus.map(esc).join(', ')}</td><td>${l.uitdaging.map(esc).join(', ')}</td><td class="muted">${l.verberg.map(esc).join(', ')}</td></tr>`).join('')}
+    </tbody></table></div>
+    <h2 style="margin-top:30px">Als leerlingen uit elkaar lopen</h2>
+    <div class="grid3">
+      <div class="card"><h3>Klassikaal alleen de grote stappen</h3><p>Demonstreer klassikaal alleen de levels waar de hele groep bij is. Wie verder is, kan meekijken of doorwerken. Wie achterloopt, ziet het concept alvast.</p></div>
+      <div class="card"><h3>Verlengde instructie</h3><p>Haal groepjes van 3 tot 5 leerlingen die bij hetzelfde level zijn naar je toe en gebruik <b>Doe het na</b> van dat level. Vooral bij level 5 (if), 9 (inspringen) en 12 (functies).</p></div>
+      <div class="card"><h3>Zelfinstructie</h3><p>Elke levelpagina is ook een uitleg om zelf door te lezen. Leerlingen die afwezig waren of vooruit willen, beginnen daar.</p></div>
+      <div class="card"><h3>Ondergrens en plafond</h3><p>Ondergrens: iedereen haalt level 9 vóór het eindproject. Plafond: er is geen plafond. Expert-levels en het ziekenhuisavontuur houden snelle leerlingen bezig.</p></div>
+      <div class="card"><h3>Overzicht houden</h3><p>Bekijk in je klas het voortgangsoverzicht per level. Loop aan het begin van de les even langs wie een level te lang blijft hangen.</p></div>
+      <div class="card"><h3>Motivatie</h3><p>Sluit elke les af met een show &amp; tell. Wijs een 'programma van de week' aan. Geef concrete mini-uitdagingen, zoals je initialen tekenen. Gebruik geen openbare ranglijst van levels.</p></div>
+    </div>
+    <h2 style="margin-top:30px">Inspanningsverplichting</h2>
+    <p>Er is geen cijfer. Wat je kunt vragen: aanwezig zijn, de kern van je route afwerken, een eindproject maken en dat in de expo laten zien. In het voortgangsoverzicht van Hedy en aan de ingeleverde programma's zie je of iemand aan het werk is geweest.</p>
+  </div></section>`;
+}
+
+function render(){
+  const h = location.hash.slice(1) || 'start';
+  let html, lv = /^level-(\d+)$/.exec(h);
+  if (lv) html = viewLevel(+lv[1]); else if (h === 'route') html = viewRoute(); else if (h === 'eindproject') html = viewEind(); else if (h === 'docent') html = viewDocent(); else html = viewStart();
+  app.innerHTML = html;
+  document.querySelectorAll('#nav a').forEach(a => { const t = a.getAttribute('href').slice(1); a.classList.toggle('on', t === h || (t === 'level-1' && lv)); });
+  if (store.get('big')) document.getElementById('live')?.classList.add('big');
+  drawMap();
+}
+app.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { const el = document.getElementById(c.dataset.copy), txt = [...el.childNodes].filter(n => n !== c).map(n => n.textContent).join('');
+    try { navigator.clipboard.writeText(txt).then(() => { c.textContent = 'Gekopieerd!'; setTimeout(() => c.textContent = 'Kopieer', 1500); }, () => { c.textContent = 'Selecteer zelf'; }); } catch (err) { c.textContent = 'Selecteer zelf'; } return; }
+  const lv = /^level-(\d+)$/.exec(location.hash.slice(1));
+  if (lv && (e.target.id === 'next' || e.target.id === 'prev')) { const n = +lv[1], cur = store.get('step'+n) || 0; store.set('step'+n, cur + (e.target.id === 'next' ? 1 : -1)); render(); document.getElementById('live').scrollIntoView({block:'nearest'}); }
+  if (e.target.id === 'big') { store.set('big', !store.get('big')); document.getElementById('live').classList.toggle('big'); }
+});
+app.addEventListener('change', e => { if (e.target.dataset.key) { store.set(e.target.dataset.key, e.target.checked); const y = scrollY; render(); scrollTo(0, y); } });
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+const ro = new ResizeObserver(drawMap); ro.observe(app);
+render();
+}
+</script>
+</body>
+</html>
