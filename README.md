@@ -13,6 +13,10 @@ De site staat online via GitHub Pages (zie de link bij *About*).
 - **Eindproject**: ideekaart, minimale eisen en ideeën per level. Er is geen cijfer; het project wordt gepresenteerd in een Hedy-expo.
 - **Voor de docent**: lesplan per blokuur, de inrichting van de Hedy-klas per level en tips voor differentiatie.
 
+## itslearning
+
+`itslearning.html` is een korte startpagina voor de ELO, met links naar Hedy en de uitlegsite en een overzicht van de lessen. Hij is los te openen en in itslearning in te sluiten.
+
 ## Opzet van de module
 
 - 8 blokuren van 100 minuten (bij 7 lessen worden les 7 en 8 samengevoegd)
